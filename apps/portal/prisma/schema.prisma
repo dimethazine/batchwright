@@ -1,0 +1,49 @@
+// Northwind Auto Service admin portal: a fictional company for batchwright to automate.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           Int    @id @default(autoincrement())
+  email        String @unique
+  passwordHash String
+}
+
+model Location {
+  id          Int      @id @default(autoincrement())
+  storeNumber String   @unique // e.g. NW-0001
+  name        String
+  address     String
+  city        String
+  state       String
+  region      String
+  updatedAt   DateTime @updatedAt
+
+  maintenance MaintenanceSetting[]
+
+  @@index([name])
+}
+
+// One row = one "config": location x variant x mileage group x interval.
+model MaintenanceSetting {
+  id            Int      @id @default(autoincrement())
+  locationId    Int
+  variant       String // see src/lib/catalog.ts
+  mileageGroup  Int // 1..32
+  intervalMiles Int // 5000..50000
+  enabled       Boolean  @default(true)
+  priceCents    Int
+  laborHours    Float
+  description   String
+  updatedAt     DateTime @updatedAt
+
+  location Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([locationId, variant, mileageGroup, intervalMiles])
+}
